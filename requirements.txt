@@ -1,0 +1,25 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+httpx==0.27.2
+pydantic==2.8.2
+python-dotenv==1.0.1
+
+opensearch-py==2.6.0
+qdrant-client==1.9.0
+redis==5.0.8  # untuk Valkey
+
+numpy==1.26.4
+scikit-learn==1.5.2
+
+# Embeddings & Reranker (OSS)
+transformers==4.44.2
+torch==2.4.0
+sentence-transformers==3.0.1
+
+# Parsing
+beautifulsoup4==4.12.3
+markdown-it-py==3.0.0
+regex==2024.7.24
+
+# Tests
+pytest==8.3.2

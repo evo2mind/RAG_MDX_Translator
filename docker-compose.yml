@@ -1,0 +1,77 @@
+services:
+  opensearch:
+    image: opensearchproject/opensearch:2.15.0
+    environment:
+      - discovery.type=single-node
+      - plugins.security.disabled=true
+      - OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g
+      - OPENSEARCH_INITIAL_ADMIN_PASSWORD=${OPENSEARCH_INITIAL_ADMIN_PASSWORD}
+    ports: ["9200:9200","9600:9600"]
+    ulimits: { memlock: { soft: -1, hard: -1 }, nofile: { soft: 65536, hard: 65536 } }
+    networks:
+      - internal_network
+
+  qdrant:
+    image: qdrant/qdrant:v1.11.0
+    ports: ["6333:6333","6334:6334"]
+    volumes: ["qdrant_storage:/qdrant/storage"]
+    networks:
+      - internal_network
+
+
+  valkey:
+    image: valkey/valkey:7
+    ports: ["6379:6379"]
+    networks:
+      - internal_network
+
+  # vllm:
+  #   image: vllm-cpu-env:latest
+  #   command: 
+  #     --model Qwen/Qwen2-7B-Instruct --dtype auto
+  #     --max-model-len 8192 --gpu-memory-utilization 0.9
+  #   ports: ["8000:8000"]
+  #   ipc: host
+  #   #deploy: { resources: { reservations: { devices: [{ capabilities: ["gpu"] }] } } }
+  #   environment: { VLLM_WORKER_MULTIPROC_METHOD: spawn }
+
+  llama:
+    image: ghcr.io/abetlen/llama-cpp-python:latest
+    container_name: llama-cpp-python
+    ports:
+      - "8000:8000" # Expose the API port
+    environment:
+      # Example: Download a specific model from Hugging Face
+      # - MODEL_DOWNLOAD=True
+      # - MODEL_REPO=phymbert/Qwen2-7B-Instruct-Q4_K_M-GGUF
+      # - MODEL=qwen2-7b-instruct-q4_k_m.gguf
+      # - MODEL_ALIAS=qwen2-7b-instruct-q4_k_m.gguf
+      # - CHAT_FORMAT=qwen2
+      # Optional: To use a local model, set MODEL_DOWNLOAD=False and mount a volume
+      - MODEL_DOWNLOAD=False
+      - MODEL_REPO=local
+      - MODEL=/model/qwen2-7b-instruct-q4_k_m.gguf
+      - N_CTX=4096
+      - N_THREADS=16
+    volumes:
+      # Optional: Mount a local directory containing your model files if not downloading
+      - ./models:/model/
+    cap_add:
+      - SYS_RESOURCE # Required for mlock support
+    networks:
+      - internal_network
+
+  api:
+    build: .
+    env_file: .env
+    depends_on: [opensearch, qdrant, valkey, llama]
+    ports: ["9000:9000"]
+    networks:
+      - internal_network
+
+volumes:
+  qdrant_storage: {}
+
+networks:
+  internal_network:
+    driver: bridge
